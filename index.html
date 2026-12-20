@@ -7,7 +7,9 @@
 <title>Passada Coleta</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone_192.png">
-<link rel="apple-touch-icon" href="icone_192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icone_180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Passada">
 <style>
 /* Passada Coleta - coleta da amostragem de solo (20/12/2026)
    Feito para o sol: fundo claro, letra grande, botoes grandes. */
@@ -78,7 +80,7 @@ input[type=text],textarea{width:100%;font-size:18px;padding:11px;border:1px soli
     <div id="semArquivo">
       <div class="card">
         <h2>Coleta da amostragem de solo</h2>
-        <p class="muted">No Passada, na janela da Amostragem, clique em <b>Levar para o celular...</b>. Mande o arquivo para o celular (WhatsApp, e-mail ou cabo) e abra aqui.</p>
+        <p class="muted">No Passada, na janela da Amostragem, clique em <b>Levar para o celular...</b>. O arquivo vai para a pasta <b>Passada Coleta</b> do Google Drive: toque abaixo e escolha <b>Google Drive &gt; Passada Coleta</b>.</p>
       </div>
       <button class="btn" id="bAbrir">Abrir arquivo do Passada</button>
     </div>
@@ -481,7 +483,7 @@ function arquivoDeVolta() {
 }
 $('bEnviar').onclick = () => {
   const n = Object.keys(coletas).length, tot = dados.talhoes.reduce((s, t) => s + t.pontos.length, 0);
-  $('eInfo').textContent = `${n} de ${tot} pontos coletados. No Passada, na Amostragem, use Trazer do celular... e escolha este arquivo. A coleta continua guardada aqui até você abrir outro arquivo.`;
+  $('eInfo').innerHTML = `${n} de ${tot} pontos coletados. Toque em Compartilhar &gt; <b>Salvar em Arquivos</b> &gt; <b>Google Drive &gt; Passada Coleta</b>. No Passada, na Amostragem, <b>Trazer do celular...</b> acha o arquivo sozinho. A coleta continua guardada aqui até você abrir outro arquivo.`;
   $('eCompartilhar').hidden = !(navigator.canShare && navigator.canShare({ files: [arquivoDeVolta()] }));
   $('dEnviar').showModal();
 };
