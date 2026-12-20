@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1f5130">
+<title>Passada Coleta</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone_192.png">
+<link rel="apple-touch-icon" href="icone_192.png">
+<style>
+/* Passada Coleta - coleta da amostragem de solo (20/12/2026)
+   Feito para o sol: fundo claro, letra grande, botoes grandes. */
+:root{--verde:#1f5130;--verde2:#2e7d47;--ok:#1e8a3c;--aviso:#c77700;--ruim:#b3261e;--cinza:#5d6560;--fundo:#f3f5f2;--linha:#d6dbd5;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--fundo);color:#18201b;font:17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+header{background:var(--verde);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px}
+.gps{font-size:14px;padding:4px 9px;border-radius:20px;background:#fff;color:var(--cinza);font-weight:600;white-space:nowrap}
+.gps.bom{color:var(--ok)}.gps.medio{color:var(--aviso)}.gps.ruim{color:var(--ruim)}
+main{flex:1;overflow:auto;padding:14px}
+.tela{display:none}.tela.ativa{display:block}
+#tNav.ativa{display:flex;flex-direction:column;height:100%}
+#tNav{margin:-14px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:600;background:var(--verde2);color:#fff;margin:10px 0}
+.btn.sec{background:#fff;color:var(--verde);border:2px solid var(--verde2)}
+.btn.peq{padding:11px;font-size:16px}
+.btn:disabled{opacity:.45}
+.card{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:14px;margin:10px 0}
+.card h2{font-size:17px;margin:0 0 6px}
+.muted{color:var(--cinza);font-size:15px}
+.barra{height:8px;background:#e3e8e2;border-radius:4px;overflow:hidden;margin-top:8px}.barra i{display:block;height:100%;background:var(--ok)}
+.alvo{background:#fff;padding:10px 14px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--linha)}
+.seta{width:92px;height:92px;flex:none}
+.alvo .nome{font-size:30px;font-weight:800;line-height:1}
+.alvo .dist{font-size:36px;font-weight:800;color:var(--verde);line-height:1.1}
+.alvo .sub{font-size:14px;color:var(--cinza)}
+.chegou .dist{color:var(--ok)}
+#mapa{flex:1;min-height:200px;width:100%;display:block;background:#e9eee6;touch-action:none}
+.acoes{display:flex;gap:8px;padding:8px 10px;background:#fff;border-top:1px solid var(--linha)}
+.acoes .btn{margin:0;padding:14px 6px;font-size:16px}
+.acoes .btn.grande{flex:2}.acoes .btn.sec{flex:1}
+.zoom{position:absolute;right:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--linha);background:#fff;font-size:22px;font-weight:700;color:var(--verde)}
+.lista{list-style:none;padding:0;margin:0}
+.lista li{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--linha)}
+.lista li b{min-width:56px}.lista li span{flex:1;color:var(--cinza);font-size:15px}
+.tag{font-size:13px;font-weight:700;padding:3px 8px;border-radius:12px;background:#e3e8e2;color:var(--cinza)}
+.tag.ok{background:#d9f0df;color:var(--ok)}.tag.pul{background:#fdebd0;color:var(--aviso)}
+dialog{border:0;border-radius:18px;padding:0;width:min(96vw,480px);max-height:94vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:16px}
+.dlg h2{margin:0 0 4px;font-size:21px}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input[type=text],textarea{width:100%;font-size:18px;padding:11px;border:1px solid #b9c2b8;border-radius:10px}
+.cont{display:flex;align-items:center;gap:12px}
+.cont button{width:56px;height:56px;border-radius:14px;border:0;background:var(--verde2);color:#fff;font-size:28px;font-weight:700}
+.cont output{font-size:30px;font-weight:800;min-width:90px;text-align:center}
+.media{font-size:15px;background:#f1f4ef;border-radius:10px;padding:10px;margin-top:8px}
+.foto{max-width:100%;border-radius:10px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#18201b;color:#fff;padding:12px 18px;border-radius:12px;font-size:16px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center;z-index:9}
+.toast.vis{opacity:.95}
+.sim{background:#fff3cd;color:#7a5600;font-size:13px;padding:5px 10px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <button id="bVoltar" hidden>‹</button>
+  <h1 id="titulo">Passada Coleta</h1>
+  <span id="gps" class="gps">GPS…</span>
+</header>
+<div id="avisoSim" class="sim" hidden>Modo simulação: toque no mapa para "andar" até lá.</div>
+<main>
+  <!-- inicio -->
+  <section id="tInicio" class="tela ativa">
+    <div id="semArquivo">
+      <div class="card">
+        <h2>Coleta da amostragem de solo</h2>
+        <p class="muted">No Passada, na janela da Amostragem, clique em <b>Levar para o celular...</b>. Mande o arquivo para o celular (WhatsApp, e-mail ou cabo) e abra aqui.</p>
+      </div>
+      <button class="btn" id="bAbrir">Abrir arquivo do Passada</button>
+    </div>
+    <div id="comArquivo" hidden>
+      <div class="muted" id="infoArq"></div>
+      <div id="talhoes"></div>
+      <button class="btn" id="bEnviar">Enviar coleta para o Passada</button>
+      <button class="btn sec peq" id="bOutro">Abrir outro arquivo</button>
+    </div>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+  </section>
+
+  <!-- navegar -->
+  <section id="tNav" class="tela">
+    <div class="alvo" id="painelAlvo">
+      <svg class="seta" viewBox="-50 -50 100 100" id="seta">
+        <circle r="47" fill="#eef3ec" stroke="#c9d3c7" stroke-width="2"/>
+        <text y="-33" text-anchor="middle" font-size="12" font-weight="700" fill="#5d6560" id="setaN">N</text>
+        <g id="setaG"><path d="M0,-38 L20,18 L0,8 L-20,18 Z" fill="#1f5130"/></g>
+      </svg>
+      <div style="flex:1;min-width:0">
+        <div class="nome" id="alvoNome">–</div>
+        <div class="dist" id="alvoDist">–</div>
+        <div class="sub" id="alvoSub"></div>
+      </div>
+    </div>
+    <div style="position:relative;flex:1;display:flex;min-height:0">
+      <canvas id="mapa"></canvas>
+      <div class="zoom" style="top:10px">
+        <button id="zMais">+</button><button id="zMenos">−</button><button id="zFit" style="font-size:15px">⤢</button>
+      </div>
+    </div>
+    <div class="acoes">
+      <button class="btn sec" id="bLista">Lista</button>
+      <button class="btn grande" id="bColetar">Coletar aqui</button>
+      <button class="btn sec" id="bPular">Pular</button>
+    </div>
+  </section>
+
+  <!-- lista -->
+  <section id="tLista" class="tela">
+    <div class="muted" id="listaInfo"></div>
+    <ul class="lista" id="lista"></ul>
+  </section>
+</main>
+
+<dialog id="dColeta"><form method="dialog" class="dlg" id="fColeta">
+  <h2 id="cTitulo">Coletar</h2>
+  <div class="muted">Fique parado: o celular tira a média das leituras do GPS.</div>
+  <div class="media" id="cMedia">Aguardando o GPS…</div>
+  <label for="cSaq">Saquinho</label>
+  <input type="text" id="cSaq" autocomplete="off">
+  <label>Subamostras tiradas <span class="muted" id="cSubMeta"></span></label>
+  <div class="cont"><button type="button" id="cMenos">−</button><output id="cSub">0</output><button type="button" id="cMais">+</button></div>
+  <label for="cObs">Observação</label>
+  <textarea id="cObs" rows="2" placeholder="pedra, encharcado, palhada..."></textarea>
+  <label>Foto (opcional)</label>
+  <input type="file" id="cFoto" accept="image/*" capture="environment">
+  <img id="cFotoPrev" class="foto" hidden alt="">
+  <button type="button" class="btn" id="cGravar" disabled>Gravar coleta</button>
+  <button type="button" class="btn sec peq" id="cCancelar">Cancelar</button>
+</form></dialog>
+
+<dialog id="dEnviar"><div class="dlg">
+  <h2>Enviar coleta</h2>
+  <p class="muted" id="eInfo"></p>
+  <button class="btn" id="eCompartilhar">Compartilhar (WhatsApp, e-mail...)</button>
+  <button class="btn sec" id="eBaixar">Salvar o arquivo no celular</button>
+  <button class="btn sec peq" id="eFechar">Fechar</button>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+// ====================== estado ======================
+// dados: o arquivo do Passada (lat/lon WGS 84). coletas: "handle|nome" -> coleta.
+// Nada e convertido para UTM aqui: quem converte e o Passada, com o fuso do desenho.
+const PREC_LIMITE = 5;          // m: acima disso o GPS esta ruim para gravar
+const LEIT_MIN = 5, LEIT_ALVO = 20;
+const SIM = new URLSearchParams(location.search).has('sim');
+let dados = null, coletas = {}, pulados = {}, talIdx = 0, alvo = null, arqNome = '';
+let pos = null;                 // ultima leitura {lat, lon, acc, head, vel, t}
+let bussola = null;             // graus a partir do norte (sensor)
+let avisouChegada = '';
+let leituras = null;            // durante a coleta
+let fotoColeta = null;
+let vista = null;               // {cx, cy, esc} do mapa
+let seguir = false;
+
+const $ = id => document.getElementById(id);
+
+// ---------- guardar no celular (IndexedDB: sobrevive a fechar o navegador) ----------
+const banco = new Promise((ok, erro) => {
+  const r = indexedDB.open('passadaColeta', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('kv');
+  r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+});
+async function guarda(k, v) { const db = await banco; return new Promise((ok, er) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = ok; t.onerror = () => er(t.error); }); }
+async function le(k) { const db = await banco; return new Promise(ok => { const r = db.transaction('kv').objectStore('kv').get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); }
+async function salvaTudo() { await guarda('estado', { dados, coletas, pulados, talIdx, arqNome }); }
+
+// ---------- contas no terreno (plano local; erro < 0,1% em poucos km) ----------
+const R = 6371008.8, RAD = Math.PI / 180;
+function enu(lat0, lon0, lat, lon) { return [(lon - lon0) * RAD * R * Math.cos(lat0 * RAD), (lat - lat0) * RAD * R]; }
+function distancia(a, b) { const [x, y] = enu(a.lat, a.lon, b.lat, b.lon); return Math.hypot(x, y); }
+function rumo(a, b) { const [x, y] = enu(a.lat, a.lon, b.lat, b.lon); return (Math.atan2(x, y) / RAD + 360) % 360; }
+function pontoCardeal(g) { return ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(g / 45) % 8]; }
+function fmtM(m) { return m >= 1000 ? (m / 1000).toFixed(2).replace('.', ',') + ' km' : Math.round(m) + ' m'; }
+function dentro(p, anel) { let c = false; for (let i = 0, j = anel.length - 1; i < anel.length; j = i++) { const a = anel[i], b = anel[j]; if ((a[1] > p.lat) !== (b[1] > p.lat) && p.lon < (b[0] - a[0]) * (p.lat - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }
+
+function tal() { return dados && dados.talhoes[talIdx]; }
+function chave(t, p) { return t.handle + '|' + p.nome; }
+function feita(t, p) { return !!coletas[chave(t, p)]; }
+
+// ---------- proximo ponto: o primeiro na ordem do Passada (vaivem) ainda nao coletado nem pulado ----------
+function proximo(t) {
+  const p = t.pontos.find(p => !feita(t, p) && !pulados[chave(t, p)]);
+  return p || t.pontos.find(p => !feita(t, p)) || null;
+}
+
+// ====================== telas ======================
+function mostra(id) {
+  document.querySelectorAll('.tela').forEach(s => s.classList.toggle('ativa', s.id === id));
+  $('bVoltar').hidden = id === 'tInicio';
+  if (id === 'tInicio') { $('titulo').textContent = 'Passada Coleta'; desenhaInicio(); }
+  if (id === 'tNav') { $('titulo').textContent = tal().nome; requestAnimationFrame(() => { ajustaCanvas(); enquadra(); desenha(); }); pedeBussola(); acordado(true); }
+  else acordado(false);
+  if (id === 'tLista') desenhaLista();
+}
+$('bVoltar').onclick = () => { if ($('tLista').classList.contains('ativa')) mostra('tNav'); else mostra('tInicio'); };
+
+function desenhaInicio() {
+  $('semArquivo').hidden = !!dados; $('comArquivo').hidden = !dados;
+  if (!dados) return;
+  $('infoArq').textContent = 'Arquivo: ' + arqNome + (dados.desenho ? ' · desenho ' + dados.desenho : '') + ' · fuso ' + dados.fuso + dados.hemisferio;
+  const div = $('talhoes'); div.innerHTML = '';
+  dados.talhoes.forEach((t, i) => {
+    const n = t.pontos.length, f = t.pontos.filter(p => feita(t, p)).length;
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h2>${esc(t.nome)}</h2><div class="muted">${n} pontos · ${String(t.areaHa).replace('.', ',')} ha${t.subN ? ` · ${t.subN} subamostras em ${t.subRaio} m` : ''}</div>
+      <div class="barra"><i style="width:${n ? 100 * f / n : 0}%"></i></div><div class="muted" style="margin-top:4px">${f} de ${n} coletados</div>`;
+    const b = document.createElement('button'); b.className = 'btn peq'; b.textContent = f ? (f === n ? 'Ver / refazer' : 'Continuar a coleta') : 'Começar a coleta';
+    b.onclick = () => { talIdx = i; alvo = proximo(t); salvaTudo(); mostra('tNav'); atualizaAlvo(); };
+    c.appendChild(b); div.appendChild(c);
+  });
+  const tot = Object.keys(coletas).length;
+  $('bEnviar').disabled = tot === 0;
+  $('bEnviar').textContent = tot ? `Enviar coleta para o Passada (${tot})` : 'Enviar coleta para o Passada';
+}
+function esc(s) { return String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+function desenhaLista() {
+  const t = tal(); $('titulo').textContent = t.nome + ' – pontos';
+  const f = t.pontos.filter(p => feita(t, p)).length;
+  $('listaInfo').textContent = `${f} de ${t.pontos.length} coletados. Toque num ponto para ir até ele.`;
+  const ul = $('lista'); ul.innerHTML = '';
+  t.pontos.forEach(p => {
+    const c = coletas[chave(t, p)], li = document.createElement('li');
+    const d = pos ? fmtM(distancia(pos, p)) : '';
+    li.innerHTML = `<b>${esc(p.nome)}</b><span>${c ? 'saq. ' + esc(c.saquinho) + ' · ± ' + c.precisao.toFixed(1).replace('.', ',') + ' m' : d}</span>
+      <em class="tag ${c ? 'ok' : pulados[chave(t, p)] ? 'pul' : ''}">${c ? 'coletado' : pulados[chave(t, p)] ? 'pulado' : 'falta'}</em>`;
+    li.onclick = () => { alvo = p; avisouChegada = ''; mostra('tNav'); atualizaAlvo(); };
+    ul.appendChild(li);
+  });
+}
+
+// ---------- abrir o arquivo do Passada ----------
+$('bAbrir').onclick = $('bOutro').onclick = () => {
+  if (dados && Object.keys(coletas).length && !confirm('Abrir outro arquivo apaga do celular a coleta deste. Já enviou para o Passada?')) return;
+  $('arquivo').click();
+};
+$('arquivo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.tipo !== 'PASSADA_COLETA' || !Array.isArray(j.talhoes) || !j.talhoes.length) throw new Error('não é um arquivo de coleta do Passada');
+    dados = j; arqNome = f.name; coletas = {}; pulados = {}; talIdx = 0;
+    // arquivo que ja voltou com coletas: continua de onde parou
+    (j.coletas || []).forEach(c => { coletas[c.talhao + '|' + c.nome] = c; });
+    delete dados.coletas;
+    await salvaTudo(); toast(`${j.talhoes.length} talhão(ões), ${j.talhoes.reduce((s, t) => s + t.pontos.length, 0)} pontos.`); desenhaInicio();
+  } catch (er) { alert('Não consegui abrir: ' + er.message); }
+};
+
+// ====================== GPS ======================
+function iniciaGps() {
+  if (SIM) { $('avisoSim').hidden = false; return; }
+  if (!('geolocation' in navigator)) { $('gps').textContent = 'sem GPS'; return; }
+  navigator.geolocation.watchPosition(novaPosicao, er => {
+    $('gps').className = 'gps ruim'; $('gps').textContent = er.code === 1 ? 'GPS negado' : 'sem sinal';
+    if (er.code === 1) toast('Libere a localização para o navegador nas configurações do celular.');
+  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+}
+function novaPosicao(g) {
+  const c = g.coords;
+  pos = { lat: c.latitude, lon: c.longitude, acc: c.accuracy, head: c.heading, vel: c.speed, t: g.timestamp };
+  const b = $('gps'); b.textContent = '± ' + (c.accuracy < 10 ? c.accuracy.toFixed(1).replace('.', ',') : Math.round(c.accuracy)) + ' m';
+  b.className = 'gps ' + (c.accuracy <= 3 ? 'bom' : c.accuracy <= PREC_LIMITE ? 'medio' : 'ruim');
+  if (leituras) somaLeitura(pos);
+  atualizaAlvo(); desenha();
+}
+// bussola: Android da 'deviceorientationabsolute'; iPhone da webkitCompassHeading (pede licenca num toque)
+let bussolaPedida = false;
+function pedeBussola() {
+  if (bussolaPedida) return; bussolaPedida = true;
+  const ouve = () => {
+    window.addEventListener('deviceorientationabsolute', e => { if (e.alpha != null) bussola = (360 - e.alpha + anguloTela()) % 360; }, true);
+    window.addEventListener('deviceorientation', e => { if (e.webkitCompassHeading != null) bussola = (e.webkitCompassHeading + anguloTela()) % 360; }, true);
+  };
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+    DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') ouve(); }).catch(() => { });
+  else ouve();
+  setInterval(() => { if ($('tNav').classList.contains('ativa')) atualizaAlvo(); }, 250);
+}
+function anguloTela() { return (screen.orientation && screen.orientation.angle) || 0; }
+// direcao para onde o usuario esta virado: andando (> 1 m/s) vale o rumo do GPS; parado, a bussola
+function direcaoAtual() {
+  if (pos && pos.vel != null && pos.vel > 1 && pos.head != null && !isNaN(pos.head)) return { g: pos.head, fonte: 'movimento' };
+  if (bussola != null) return { g: bussola, fonte: 'bússola' };
+  return null;
+}
+
+let wake = null;
+async function acordado(sim) {
+  try { if (sim && 'wakeLock' in navigator && !wake) { wake = await navigator.wakeLock.request('screen'); wake.onrelease = () => wake = null; } else if (!sim && wake) { wake.release(); wake = null; } } catch (e) { }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && $('tNav').classList.contains('ativa')) acordado(true); });
+
+// ====================== painel do alvo ======================
+function atualizaAlvo() {
+  if (!$('tNav').classList.contains('ativa')) return;
+  const t = tal();
+  const f = t.pontos.filter(p => feita(t, p)).length;
+  if (!alvo) {
+    $('alvoNome').textContent = f === t.pontos.length ? 'Talhão completo' : 'Escolha um ponto';
+    $('alvoDist').textContent = `${f}/${t.pontos.length}`; $('alvoSub').textContent = f === t.pontos.length ? 'Volte e envie a coleta para o Passada.' : 'Toque num ponto no mapa ou na lista.';
+    $('setaG').setAttribute('visibility', 'hidden'); $('bColetar').disabled = true; return;
+  }
+  $('bColetar').disabled = false; $('setaG').setAttribute('visibility', 'visible');
+  $('alvoNome').textContent = alvo.nome + (feita(t, alvo) ? ' ✓' : '');
+  if (!pos) { $('alvoDist').textContent = '…'; $('alvoSub').textContent = `${f}/${t.pontos.length} coletados · esperando o GPS`; return; }
+  const d = distancia(pos, alvo), r = rumo(pos, alvo), dir = direcaoAtual();
+  const perto = d <= Math.max(PREC_LIMITE, Math.min(pos.acc, 10));
+  $('painelAlvo').classList.toggle('chegou', perto);
+  $('alvoDist').textContent = perto ? 'Chegou' : fmtM(d);
+  // seta: com direcao conhecida aponta "para onde ir"; sem ela, e o rumo a partir do norte
+  const ang = dir ? r - dir.g : r;
+  $('setaG').setAttribute('transform', `rotate(${ang.toFixed(1)})`);
+  $('setaN').setAttribute('visibility', dir ? 'hidden' : 'visible');
+  $('alvoSub').textContent = `${f}/${t.pontos.length} coletados · rumo ${Math.round(r)}° ${pontoCardeal(r)}` + (dir ? ` · ${dir.fonte}` : ' · seta pelo norte');
+  if (perto && avisouChegada !== chave(t, alvo)) { avisouChegada = chave(t, alvo); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); toast('Chegou no ponto ' + alvo.nome); }
+}
+
+$('bPular').onclick = () => {
+  const t = tal(); if (!alvo) return;
+  pulados[chave(t, alvo)] = true; avisouChegada = '';
+  const ant = alvo; alvo = proximo(t); if (alvo === ant) alvo = null;
+  salvaTudo(); atualizaAlvo(); desenha(); toast(ant.nome + ' pulado: fica para o fim.');
+};
+$('bLista').onclick = () => mostra('tLista');
+
+// ====================== mapa (sem internet: so o talhao e os pontos) ======================
+const cv = $('mapa'), cx = cv.getContext('2d');
+function ajustaCanvas() { const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = r.width * d; cv.height = r.height * d; }
+window.addEventListener('resize', () => { if ($('tNav').classList.contains('ativa')) { ajustaCanvas(); desenha(); } });
+function origem() { const t = tal(); return t.contorno[0]; }   // [lon, lat]
+function paraTela(lat, lon) { const o = origem(), [x, y] = enu(o[1], o[0], lat, lon); return [cv.width / 2 + (x - vista.cx) * vista.esc, cv.height / 2 - (y - vista.cy) * vista.esc]; }
+function daTela(px, py) { const o = origem(), x = (px - cv.width / 2) / vista.esc + vista.cx, y = -(py - cv.height / 2) / vista.esc + vista.cy; const lat = o[1] + y / R / RAD; return { lat, lon: o[0] + x / (R * Math.cos(o[1] * RAD)) / RAD }; }
+function enquadra() {
+  const t = tal(), o = origem(); let x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9;
+  t.contorno.forEach(c => { const [x, y] = enu(o[1], o[0], c[1], c[0]); x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); });
+  if (pos && distancia(pos, { lat: o[1], lon: o[0] }) < 3000) { const [x, y] = enu(o[1], o[0], pos.lat, pos.lon); x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
+  vista = { cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, esc: 0.9 * Math.min(cv.width / Math.max(x2 - x1, 20), cv.height / Math.max(y2 - y1, 20)) };
+}
+function desenha() {
+  if (!$('tNav').classList.contains('ativa') || !vista) return;
+  const t = tal(), d = devicePixelRatio || 1;
+  if (seguir && pos) { const o = origem(), [x, y] = enu(o[1], o[0], pos.lat, pos.lon); vista.cx = x; vista.cy = y; }
+  cx.clearRect(0, 0, cv.width, cv.height);
+  // contorno
+  cx.beginPath(); t.contorno.forEach((c, i) => { const [x, y] = paraTela(c[1], c[0]); i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.closePath();
+  cx.fillStyle = '#fbfdf8'; cx.fill(); cx.lineWidth = 3 * d; cx.strokeStyle = '#1f5130'; cx.stroke();
+  // linha ate o alvo
+  if (pos && alvo) { const a = paraTela(pos.lat, pos.lon), b = paraTela(alvo.lat, alvo.lon); cx.setLineDash([8 * d, 6 * d]); cx.lineWidth = 2 * d; cx.strokeStyle = '#2e7d47'; cx.beginPath(); cx.moveTo(...a); cx.lineTo(...b); cx.stroke(); cx.setLineDash([]); }
+  // raio e lugares das subamostras do alvo
+  if (alvo && t.subRaio && vista.esc * t.subRaio > 6 * d) {
+    const [x, y] = paraTela(alvo.lat, alvo.lon); cx.beginPath(); cx.arc(x, y, t.subRaio * vista.esc, 0, 7); cx.fillStyle = 'rgba(46,125,71,.08)'; cx.fill(); cx.strokeStyle = 'rgba(46,125,71,.6)'; cx.lineWidth = 1.5 * d; cx.stroke();
+    (alvo.subs || []).forEach(s => { const [sx, sy] = paraTela(s[1], s[0]); cx.beginPath(); cx.arc(sx, sy, 4 * d, 0, 7); cx.fillStyle = '#2e7d47'; cx.fill(); });
+  }
+  // pontos
+  const raio = 9 * d; cx.font = `700 ${13 * d}px system-ui,sans-serif`; cx.textBaseline = 'middle';
+  t.pontos.forEach(p => {
+    const [x, y] = paraTela(p.lat, p.lon), c = coletas[chave(t, p)], ehAlvo = p === alvo;
+    if (c) { const [rx, ry] = paraTela(c.lat, c.lon); cx.beginPath(); cx.moveTo(x, y); cx.lineTo(rx, ry); cx.strokeStyle = '#1e8a3c'; cx.lineWidth = 1.5 * d; cx.stroke(); }
+    cx.beginPath(); cx.arc(x, y, ehAlvo ? raio * 1.35 : raio, 0, 7);
+    cx.fillStyle = c ? '#1e8a3c' : pulados[chave(t, p)] ? '#e0a030' : ehAlvo ? '#c0392b' : '#ffffff'; cx.fill();
+    cx.lineWidth = 2.5 * d; cx.strokeStyle = c ? '#145c28' : '#3b4a3f'; cx.stroke();
+    cx.fillStyle = '#18201b'; cx.fillText(p.nome, x + raio * 1.6, y);
+  });
+  // eu
+  if (pos) {
+    const [x, y] = paraTela(pos.lat, pos.lon);
+    cx.beginPath(); cx.arc(x, y, Math.max(pos.acc * vista.esc, 4 * d), 0, 7); cx.fillStyle = 'rgba(25,103,210,.13)'; cx.fill();
+    const dir = direcaoAtual();
+    if (dir) { cx.save(); cx.translate(x, y); cx.rotate(dir.g * RAD); cx.beginPath(); cx.moveTo(0, -18 * d); cx.lineTo(8 * d, 6 * d); cx.lineTo(-8 * d, 6 * d); cx.closePath(); cx.fillStyle = 'rgba(25,103,210,.55)'; cx.fill(); cx.restore(); }
+    cx.beginPath(); cx.arc(x, y, 7 * d, 0, 7); cx.fillStyle = '#1967d2'; cx.fill(); cx.lineWidth = 3 * d; cx.strokeStyle = '#fff'; cx.stroke();
+  }
+  // escala
+  const m = [5, 10, 20, 50, 100, 200, 500, 1000].find(v => v * vista.esc > 70 * d) || 1000;
+  cx.fillStyle = '#18201b'; cx.fillRect(12 * d, cv.height - 18 * d, m * vista.esc, 4 * d); cx.fillText(fmtM(m), 12 * d, cv.height - 30 * d);
+}
+$('zMais').onclick = () => { vista.esc *= 1.6; desenha(); };
+$('zMenos').onclick = () => { vista.esc /= 1.6; desenha(); };
+$('zFit').onclick = () => { seguir = !seguir; if (!seguir) enquadra(); toast(seguir ? 'Mapa seguindo você' : 'Talhão inteiro'); desenha(); };
+// toque: escolhe o ponto mais perto como alvo; arrastar move o mapa; no modo simulacao, "anda"
+let toque = null;
+cv.addEventListener('pointerdown', e => { toque = { x: e.offsetX, y: e.offsetY, cx: vista.cx, cy: vista.cy, moveu: false }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!toque) return; const d = devicePixelRatio || 1, dx = e.offsetX - toque.x, dy = e.offsetY - toque.y; if (Math.hypot(dx, dy) > 8) toque.moveu = true; if (toque.moveu) { seguir = false; vista.cx = toque.cx - dx * d / vista.esc; vista.cy = toque.cy + dy * d / vista.esc; desenha(); } });
+cv.addEventListener('pointerup', e => {
+  if (!toque) return; const moveu = toque.moveu; toque = null; if (moveu) return;
+  const d = devicePixelRatio || 1, px = e.offsetX * d, py = e.offsetY * d, t = tal();
+  let melhor = null, md = 1e9; t.pontos.forEach(p => { const [x, y] = paraTela(p.lat, p.lon), dd = Math.hypot(x - px, y - py); if (dd < md) { md = dd; melhor = p; } });
+  if (melhor && md < 30 * d) { alvo = melhor; avisouChegada = ''; atualizaAlvo(); desenha(); return; }
+  if (SIM) { const g = daTela(px, py); simula(g.lat, g.lon); }
+});
+
+// ====================== coletar: media das leituras ======================
+// media ponderada pela precisao (1/acc^2): leitura ruim pesa pouco. A precisao gravada e a
+// media das precisoes informadas, nao a da media (que sairia otimista demais)
+$('bColetar').onclick = () => {
+  const t = tal(); if (!alvo) return;
+  const ant = coletas[chave(t, alvo)];
+  if (ant && !confirm(`${alvo.nome} já foi coletado (saquinho ${ant.saquinho}). Refazer?`)) return;
+  leituras = { n: 0, sp: 0, slat: 0, slon: 0, sacc: 0, piores: 0 };
+  $('cTitulo').textContent = 'Coletar ' + alvo.nome;
+  $('cSaq').value = ant ? ant.saquinho : alvo.nome;
+  $('cSub').value = ant ? ant.subamostras : (t.subN || 0);
+  $('cSubMeta').textContent = t.subN ? `(previstas: ${t.subN})` : '';
+  $('cObs').value = ant ? ant.obs || '' : '';
+  fotoColeta = ant ? ant.foto || null : null; $('cFotoPrev').hidden = !fotoColeta; if (fotoColeta) $('cFotoPrev').src = fotoColeta;
+  $('cGravar').disabled = true; mostraMedia();
+  $('dColeta').showModal();
+  if (pos && Date.now() - pos.t < 3000) somaLeitura(pos);
+};
+function somaLeitura(p) {
+  const L = leituras, w = 1 / Math.max(p.acc, 0.5) ** 2;
+  if (p.acc > 3 * PREC_LIMITE) { L.piores++; mostraMedia(); return; }   // salto de GPS: fora
+  L.n++; L.sp += w; L.slat += w * p.lat; L.slon += w * p.lon; L.sacc += p.acc;
+  mostraMedia();
+}
+function mediaAtual() { const L = leituras; return L && L.n ? { lat: L.slat / L.sp, lon: L.slon / L.sp, acc: L.sacc / L.n, n: L.n } : null; }
+function mostraMedia() {
+  const m = mediaAtual(), t = tal();
+  if (!m) { $('cMedia').textContent = 'Aguardando o GPS…' + (leituras && leituras.piores ? ` (${leituras.piores} leitura(s) ruins descartadas)` : ''); return; }
+  const d = distancia(m, alvo), ruim = m.acc > PREC_LIMITE;
+  $('cMedia').innerHTML = `<b>${m.n}</b> de ${LEIT_ALVO} leituras · precisão <b style="color:${ruim ? 'var(--ruim)' : 'var(--ok)'}">± ${m.acc.toFixed(1).replace('.', ',')} m</b><br>` +
+    `a ${d.toFixed(1).replace('.', ',')} m do ponto planejado` + (d > 30 ? ' <b style="color:var(--ruim)">– longe!</b>' : '') +
+    (ruim ? `<br><span style="color:var(--ruim)">GPS fraco (acima de ${PREC_LIMITE} m): espere ou vá para céu aberto.</span>` : '') +
+    (leituras.piores ? `<br>${leituras.piores} leitura(s) com salto descartadas` : '') +
+    (t.subRaio && d > t.subRaio ? `<br><span style="color:var(--aviso)">Fora do raio das subamostras (${t.subRaio} m).</span>` : '');
+  $('cGravar').disabled = m.n < LEIT_MIN && !SIM;
+  $('cGravar').textContent = m.n < LEIT_MIN && !SIM ? `Aguarde (${m.n}/${LEIT_MIN})` : 'Gravar coleta';
+}
+$('cMenos').onclick = () => { $('cSub').value = Math.max(0, +$('cSub').value - 1); };
+$('cMais').onclick = () => { $('cSub').value = +$('cSub').value + 1; if (navigator.vibrate) navigator.vibrate(40); };
+$('cFoto').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  fotoColeta = await reduzFoto(f, 1024, 0.7); $('cFotoPrev').src = fotoColeta; $('cFotoPrev').hidden = false;
+};
+function reduzFoto(f, max, q) {
+  return new Promise((ok, er) => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * s; c.height = im.height * s; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(im.src); ok(c.toDataURL('image/jpeg', q)); }; im.onerror = er; im.src = URL.createObjectURL(f); });
+}
+$('cCancelar').onclick = () => { leituras = null; $('dColeta').close(); };
+$('cGravar').onclick = async () => {
+  const m = mediaAtual(), t = tal(); if (!m) return;
+  if (m.acc > PREC_LIMITE && !confirm(`O GPS está com ± ${m.acc.toFixed(1)} m (limite ${PREC_LIMITE} m). Gravar assim mesmo?`)) return;
+  const k = chave(t, alvo);
+  coletas[k] = {
+    talhao: t.handle, nome: alvo.nome, lat: m.lat, lon: m.lon, precisao: Math.round(m.acc * 10) / 10, leituras: m.n,
+    saquinho: $('cSaq').value.trim() || alvo.nome, subamostras: +$('cSub').value, obs: $('cObs').value.trim(),
+    hora: horaLocal(), fora: !dentro(m, t.contorno), ...(fotoColeta ? { foto: fotoColeta } : {})
+  };
+  delete pulados[k]; leituras = null; $('dColeta').close();
+  await salvaTudo();
+  if (navigator.vibrate) navigator.vibrate(120);
+  const feito = alvo.nome; alvo = proximo(t); avisouChegada = '';
+  toast(`${feito} gravado` + (alvo ? ` · próximo: ${alvo.nome}` : ' · talhão completo!'));
+  atualizaAlvo(); desenha();
+};
+
+// ====================== enviar para o Passada ======================
+function arquivoDeVolta() {
+  const lista = Object.values(coletas);
+  const j = Object.assign({}, dados, { coletas: lista, devolvido: horaLocal(), aplicativo: 'Passada Coleta 1' });
+  const agora = new Date(), dd = n => String(n).padStart(2, '0');
+  const base = arqNome.replace(/\.json$/i, '').replace(/_coletado_\d{8}_\d{4}$/, '');
+  const nome = `${base}_coletado_${agora.getFullYear()}${dd(agora.getMonth() + 1)}${dd(agora.getDate())}_${dd(agora.getHours())}${dd(agora.getMinutes())}.json`;
+  return new File([JSON.stringify(j)], nome, { type: 'application/json' });
+}
+$('bEnviar').onclick = () => {
+  const n = Object.keys(coletas).length, tot = dados.talhoes.reduce((s, t) => s + t.pontos.length, 0);
+  $('eInfo').textContent = `${n} de ${tot} pontos coletados. No Passada, na Amostragem, use Trazer do celular... e escolha este arquivo. A coleta continua guardada aqui até você abrir outro arquivo.`;
+  $('eCompartilhar').hidden = !(navigator.canShare && navigator.canShare({ files: [arquivoDeVolta()] }));
+  $('dEnviar').showModal();
+};
+$('eCompartilhar').onclick = async () => { try { await navigator.share({ files: [arquivoDeVolta()], title: 'Coleta Passada' }); } catch (e) { if (e.name !== 'AbortError') alert('Não deu para compartilhar: ' + e.message); } };
+$('eBaixar').onclick = () => { const f = arquivoDeVolta(), a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast('Salvo em Downloads: ' + f.name); };
+$('eFechar').onclick = () => $('dEnviar').close();
+
+// ====================== simulacao (para treinar e testar sem ir ao campo) ======================
+function simula(lat, lon) { novaPosicao({ coords: { latitude: lat, longitude: lon, accuracy: 2.5 + Math.random() * 2, heading: null, speed: 0 }, timestamp: Date.now() }); }
+if (SIM) setInterval(() => { if (pos && leituras) simula(pos.lat + (Math.random() - .5) * 2e-5, pos.lon + (Math.random() - .5) * 2e-5); }, 700);
+
+// hora do celular (a do relogio do usuario, nao a UTC)
+function horaLocal() { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`; }
+let tt; function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('vis'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('vis'), 2600); }
+
+// ====================== inicio ======================
+(async () => {
+  const e = await le('estado');
+  if (e && e.dados) { dados = e.dados; coletas = e.coletas || {}; pulados = e.pulados || {}; talIdx = Math.min(e.talIdx || 0, dados.talhoes.length - 1); arqNome = e.arqNome || 'coleta.json'; }
+  desenhaInicio(); iniciaGps();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+})();
+</script>
+</body>
+</html>
